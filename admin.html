@@ -41,10 +41,8 @@ button.ghost{background:var(--soft);color:var(--brand)}button.bad{background:var
 </head>
 <body>
 <div id="login" hidden><div class="card"><h1>Workly Admin</h1><p class="sub">Accès réservé à l’administrateur.</p>
-<label>E-mail</label><input id="lm" type="email" autocomplete="username"><label style="margin-top:10px">Mot de passe</label><input id="lp" type="password" autocomplete="current-password">
-<div class="row" style="margin-top:14px"><button id="lgo">Se connecter</button></div><p class="meta" id="lerr" style="color:var(--bad)"></p></div></div>
-<div id="mfa" hidden><div class="card"><h1>Double authentification</h1><p class="sub">Entre le code à 6 chiffres de ton application d’authentification.</p>
-<input id="mc" inputmode="numeric" maxlength="6" placeholder="123456"><div class="row" style="margin-top:14px"><button id="mgo">Valider</button><button class="ghost" id="mout">Se déconnecter</button></div><p class="meta" id="merr" style="color:var(--bad)"></p></div></div>
+<label>Adresse e-mail</label><input id="lm" type="email" autocomplete="email" placeholder="admin@exemple.com">
+<div class="row" style="margin-top:14px"><button id="lgo">Recevoir mon lien de connexion</button></div><p class="meta" id="lerr" role="status" aria-live="polite"></p></div></div>
 <div id="deny" hidden><div class="card"><h1>Accès refusé</h1><p id="dmsg">Ce compte n’a pas les droits d’administration.</p><button id="dout">Se déconnecter</button></div></div>
 <div class="shell" id="app" hidden><aside id="side"></aside><main id="main"></main></div>
 <div id="modal" hidden><div class="box" id="box"></div></div><div id="toast"></div>
@@ -61,7 +59,7 @@ async function safe(fn,args,def){try{return await rpc(fn,args)}catch(e){if(def!=
 const addMonths=(d,n)=>{const x=new Date(d),day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
 const defEnd=p=>addMonths(new Date(),p==="annuel"?12:1).toISOString().slice(0,10);
 const toTs=v=>v?new Date(v+"T23:59:59").toISOString():null;
-const showOnly=id=>["login","mfa","deny","app"].forEach(x=>$("#"+x).hidden=x!==id);
+const showOnly=id=>["login","deny","app"].forEach(x=>$("#"+x).hidden=x!==id);
 function modal(h){$("#box").innerHTML=h;$("#modal").hidden=false}function closeModal(){$("#modal").hidden=true;$("#box").innerHTML=""}
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
 function askText(title,label,required){return new Promise(res=>{modal(`<h2>${esc(title)}</h2><label>${esc(label)}</label><textarea id="at" rows="3"></textarea><div class="row" style="margin-top:12px"><button id="aok">Confirmer</button><button class="ghost" id="ano">Annuler</button></div>`);$("#ano").onclick=()=>{closeModal();res(null)};$("#aok").onclick=()=>{const v=$("#at").value.trim();if(required&&!v){toast("Ce champ est obligatoire",1);return}closeModal();res(v)}})}
@@ -83,16 +81,23 @@ function applyAdminAppearance(){
 }
 applyAdminAppearance();
 
-/* ---------- authentification et double authentification ---------- */
-$("#lgo").onclick=async()=>{$("#lerr").textContent="";const{error}=await SB.auth.signInWithPassword({email:$("#lm").value.trim(),password:$("#lp").value});if(error){$("#lerr").textContent="Identifiants incorrects";return}afterAuth()};
-const out=async()=>{await SB.auth.signOut();showOnly("login")};$("#mout").onclick=out;$("#dout").onclick=out;
-$("#mgo").onclick=async()=>{$("#merr").textContent="";const f=await SB.auth.mfa.listFactors();const fac=(f.data&&f.data.totp||[]).find(x=>x.status==="verified");if(!fac){$("#merr").textContent="Aucun facteur configuré";return}
- const{error}=await SB.auth.mfa.challengeAndVerify({factorId:fac.id,code:$("#mc").value.trim()});if(error){$("#merr").textContent="Code incorrect";return}afterAuth()};
+/* ---------- Connexion administrateur sans mot de passe ---------- */
+$("#lgo").onclick=async()=>{
+ $("#lerr").textContent="";
+ const email=$("#lm").value.trim().toLowerCase();
+ if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){ $("#lerr").textContent="Saisis une adresse e-mail valide."; return; }
+ $("#lgo").disabled=true;
+ try{
+  const{error}=await SB.auth.signInWithOtp({email,options:{emailRedirectTo:"https://amosceaf.github.io/WORKLY/admin.html",shouldCreateUser:false}});
+  if(error)throw error;
+  $("#lerr").textContent="Si cette adresse correspond à un compte autorisé, un lien de connexion sécurisé vient d’être envoyé. Ouvre-le pour accéder au tableau de bord.";
+ }catch(e){$("#lerr").textContent="Impossible d’envoyer le lien : "+(e.message||"réessaie plus tard");}
+ finally{$("#lgo").disabled=false;}
+};
+const out=async()=>{await SB.auth.signOut();showOnly("login")};$("#dout").onclick=out;
 let ME=null,PLANS=[],LIMS=[],COSTS=[];
 async function afterAuth(){
  const{data:{session}}=await SB.auth.getSession();if(!session){showOnly("login");return}
- const a=await SB.auth.mfa.getAuthenticatorAssuranceLevel();
- if(a.data&&a.data.nextLevel==="aal2"&&a.data.currentLevel!=="aal2"){showOnly("mfa");return}
  let me;try{me=await rpc("admin_me")}catch(e){try{me={is_admin:(await rpc("is_admin"))===true}}catch(e2){me={is_admin:false}}}
  if(!me||!me.is_admin){$("#dmsg").textContent="Ce compte n’a pas les droits d’administration. Ces droits sont vérifiés par le serveur.";showOnly("deny");return}
  ME={...me,uid:session.user.id,email:session.user.email};buildShell();applyAdminAppearance();showOnly("app");go("overview")}
@@ -271,7 +276,7 @@ async function sec2fa(){const f=await SB.auth.mfa.listFactors(),a=await SB.auth.
   $("#fv").onclick=async()=>{const v=await SB.auth.mfa.challengeAndVerify({factorId:r.data.id,code:$("#fc").value.trim()});if(v.error){toast("Code incorrect",1);return}toast("Double authentification activée");sec2fa()}};
  if($("#fr1"))$("#fr1").onclick=async()=>{if(a.data&&a.data.currentLevel!=="aal2"){toast("Valide d’abord ton code : reconnecte-toi puis réessaie",1);return}if(!confirm("Exiger le code à 2 facteurs pour toutes les opérations administratives ?"))return;try{await rpc("admin_set_my_mfa",{flag:true});toast("Exigence activée");sec2fa()}catch(e){toast(nice(e),1)}};
  if($("#fr0"))$("#fr0").onclick=async()=>{if(!confirm("Désactiver l’exigence de double authentification côté serveur ?"))return;try{await rpc("admin_set_my_mfa",{flag:false});toast("Exigence désactivée");sec2fa()}catch(e){toast(nice(e),1)}}}
-SB.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")showOnly("login")});
+SB.auth.onAuthStateChange((ev)=>{if(ev==="SIGNED_OUT")showOnly("login");else if(ev==="SIGNED_IN")afterAuth()});
 afterAuth();
 </script>
 </body>
