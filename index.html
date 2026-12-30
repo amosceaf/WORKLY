@@ -1597,7 +1597,7 @@ button.lnk{min-height:32px;border:0;box-shadow:none}
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   const nodes=[];let n;
   while((n=walker.nextNode()))if(!n.parentElement?.closest(skip))nodes.push(n);
-  for(const node of nodes)node.nodeValue=node.nodeValue.replace(arrows,' ').replace(/ {2,}/g,' ');
+  for(const node of nodes){const before=node.nodeValue;const after=before.replace(arrows,' ').replace(/ {2,}/g,' ');if(after!==before)node.nodeValue=after;}
   root.querySelectorAll?.('[title],[aria-label]').forEach(el=>{
    if(el.id==='bell')return;
    for(const attr of ['title','aria-label']){
