@@ -921,12 +921,11 @@ try {
    ['analytics','📊','Statistiques entreprise','Indicateurs des offres et du recrutement.'],
    ['meetings','🎥','Réunions & visioconférence','Créer une salle ou rejoindre une réunion par son nom.'],
    ['academy','🎓','WORKLY Academy','Plan de progression, objectifs et suivi des compétences.'],
-   ['security','🛡️','Sécurité & confidentialité','Conseils de sécurité et contrôles de compte disponibles.'],
    ['notifications','🔔','Centre de notifications','Préférences de notification et test sonore après activation par un clic.']
   ];
   const wkRoleFeatures=()=>role()==='entreprise'
-    ?featureDefs.filter(x=>['recruiter','analytics','meetings','security','notifications'].includes(x[0]))
-    :featureDefs.filter(x=>['pass','reputation','interview','global','academy','security','notifications'].includes(x[0]));
+    ?featureDefs.filter(x=>['recruiter','analytics','meetings','notifications'].includes(x[0]))
+    :featureDefs.filter(x=>['pass','reputation','interview','global','academy','notifications'].includes(x[0]));
   const wkFeatureAllowed=k=>wkRoleFeatures().some(x=>x[0]===k);
   let wkActive='home';
   const wkField=(id,label,placeholder='',value='')=>`<label>${label}</label><input id="${id}" placeholder="${placeholder}" value="${esc(value)}">`;
@@ -2299,15 +2298,10 @@ window.addEventListener('hashchange',sched);
 /* ================= 5. WORKLY+ ENTREPRISE ================= */
 const PLUS=[
 ['offers','📝','Publication d’offres','Création, modification et sponsorisation des annonces.'],
-['apps','📋','Gestion des candidatures','Suivi, tri et classement des candidats.'],
-['search','🔎','Recherche avancée','Filtres par métier, compétences, expérience et pays.'],
 ['interview','🎥','WORKLY Interview','Préparation et conduite des entretiens avec les candidats.'],
-['pool','⭐','Talent Pool','Constitution d’une base de talents.'],
 ['stats','📊','Statistiques avancées','Performances des annonces et analyses de recrutement.'],
-['team','👥','Gestion d’équipe RH','Collaboration entre plusieurs recruteurs.'],
 ['vis','🚀','Visibilité renforcée','Meilleure exposition des offres.'],
-['import','⬆️','Importation d’offres','Possibilité d’importer des annonces externes.'],
-['guar','🛡️','Garantie Satisfait ou Prolongé','Prolongation d’une annonce sponsorisée si elle reçoit moins de 10 candidatures ciblées.']];
+];
 let PK2='home';
 const isSp=j=>(j.featured_until&&new Date(j.featured_until)>new Date())||(j.urgent_until&&new Date(j.urgent_until)>new Date());
 const fdt=d=>new Date(d).toLocaleDateString('fr-FR');
