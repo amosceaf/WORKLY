@@ -1,4 +1,4 @@
-const CACHE_NAME = "app-shell-v2";
+const CACHE_NAME = "app-shell-v3";
 const APP_SHELL = new URL("./", self.location.href).toString();
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.add(APP_SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim())); });
