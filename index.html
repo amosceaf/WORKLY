@@ -2670,6 +2670,21 @@ setTimeout(()=>{try{drawNav();tick()}catch(e){}},0);
 
  /* Fin d'une offre payée : retour automatique à « gratuit » (côté serveur) */
  const _la=loadAll;
+ let _planExpiryTimer=null;
+ const schedulePlanExpiry=()=>{
+  if(_planExpiryTimer)clearTimeout(_planExpiryTimer);
+  const exp=S.user&&S.user.plan_expires_at?new Date(S.user.plan_expires_at).getTime():0;
+  if(!S.uid||!exp)return;
+  const wait=exp-Date.now();
+  if(wait<=0){
+   _planExpiryTimer=setTimeout(async()=>{
+    try{const r=await SB.rpc('my_plan_check');if(r.data&&r.data.expired){location.reload();return}}catch(e){}
+    _planExpiryTimer=setTimeout(schedulePlanExpiry,60000);
+   },0);
+   return;
+  }
+  _planExpiryTimer=setTimeout(schedulePlanExpiry,Math.min(wait+250,2147483000));
+ };
  loadAll=async function(){
   await _la();
   if(S.uid&&S.user){
@@ -2677,6 +2692,7 @@ setTimeout(()=>{try{drawNav();tick()}catch(e){}},0);
     const r=await SB.rpc('my_plan_check');
     if(r.data&&r.data.expired){const p=await SB.from('profiles').select('*').eq('id',S.uid).maybeSingle();if(p.data)S.user=p.data;toast('Ton abonnement est arrivé à échéance : ton compte est revenu à l’offre gratuite.')}
    }catch(e){/* fonction non installée : sans effet */}
+   schedulePlanExpiry();
   }
  };
 }catch(e){console.error('WORKLY × SasPay (paiements) :',e)}})();
