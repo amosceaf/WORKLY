@@ -3017,7 +3017,9 @@ a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
   };
   const apply=()=>{const c=code();document.documentElement.lang=c;if(c!=='fr')applyText(document.body);};
   const observer=new MutationObserver(()=>apply());
-  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+  // Observe uniquement les ajouts/reconstructions DOM. Les changements de texte
+  // faits par applyText ne doivent pas relancer la traduction en boucle.
+  observer.observe(document.body,{childList:true,subtree:true});
   apply();
   const priorParam=vParam;
   vParam=function(){priorParam();const card=[...document.querySelectorAll('#view .card')].find(x=>x.querySelector('details summary')?.textContent.includes('🌍'));if(!card)return;const d=card.querySelector('details');if(!d)return;const c=code();d.innerHTML=`<summary style="cursor:pointer;font-weight:700;font-size:18px">🌍 ${c==='en'?'App language':c==='es'?'Idioma de la aplicación':c==='pt'?'Idioma do aplicativo':c==='it'?'Lingua dell’applicazione':c==='de'?'App-Sprache':'Langue de l’application'}</summary><p class="meta">${c==='fr'?'Choisis la langue de ton espace.':c==='en'?'Choose the language of your workspace.':c==='es'?'Elige el idioma de tu espacio.':c==='pt'?'Escolha o idioma do seu espaço.':c==='it'?'Scegli la lingua del tuo spazio.':'Wähle die Sprache deines Arbeitsbereichs.'}</p><div class="grid" style="margin-top:10px">${WK_LANGS.map(([k,n])=>`<button class="${c===k?'':'ghost'}" data-a="setpref" data-id="lang|${k}">${n}</button>`).join('')}</div>`;
