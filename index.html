@@ -914,18 +914,15 @@ try {
   const languages=[['fr','Français'],['en','English'],['es','Español'],['pt','Português'],['ar','العربية'],['de','Deutsch'],['it','Italiano'],['nl','Nederlands'],['ru','Русский'],['zh','中文'],['ja','日本語'],['ko','한국어'],['hi','हिन्दी'],['sw','Kiswahili'],['tr','Türkçe'],['pl','Polski'],['uk','Українська'],['id','Bahasa Indonesia'],['th','ไทย'],['vi','Tiếng Việt'],['bn','বাংলা'],['ha','Hausa'],['yo','Yorùbá'],['am','አማርኛ'],['ro','Română']];
   const featureDefs=[
    ['pass','🪪','Candidate Pass 2.0','Une carte professionnelle partageable avec photo, compétences et parcours.'],
-   ['reputation','🏅','WORKLY Reputation','Portfolio de compétences, certifications et recommandations.'],
    ['interview','🎥','WORKLY Interview','Préparation et suivi des entretiens côté candidat.'],
    ['global','🌍','WORKLY Global','Préférences internationales, pays ciblés, mobilité et langues.'],
    ['recruiter','🏢','Espace recruteur avancé','Suivi des candidats, présélection et étapes de recrutement.'],
    ['analytics','📊','Statistiques entreprise','Indicateurs des offres et du recrutement.'],
-   ['meetings','🎥','Réunions & visioconférence','Créer une salle ou rejoindre une réunion par son nom.'],
    ['academy','🎓','WORKLY Academy','Plan de progression, objectifs et suivi des compétences.'],
    ['notifications','🔔','Centre de notifications','Préférences de notification et test sonore après activation par un clic.']
   ];
   const wkRoleFeatures=()=>role()==='entreprise'
-    ?featureDefs.filter(x=>['recruiter','analytics','meetings','notifications'].includes(x[0]))
-    :featureDefs.filter(x=>['pass','reputation','interview','global','academy','notifications'].includes(x[0]));
+    
   const wkFeatureAllowed=k=>wkRoleFeatures().some(x=>x[0]===k);
   let wkActive='home';
   const wkField=(id,label,placeholder='',value='')=>`<label>${label}</label><input id="${id}" placeholder="${placeholder}" value="${esc(value)}">`;
@@ -942,7 +939,7 @@ try {
    if(k==='academy')return `<h1>WORKLY Academy</h1><p class="sub">Ton plan de progression et tes objectifs professionnels.</p><div class="wkplus-card"><label>Compétence à développer</label><input id="wkAcademySkill" placeholder="Ex. Anglais professionnel"><label>Objectif de la semaine</label><input id="wkAcademyGoal" placeholder="Ex. 3 séances de pratique"><button data-a="wkacademysave">Ajouter un objectif</button><div id="wkAcademyList">${wkStore('academy_'+(S.uid||'guest'),[]).map(x=>`<p>🎓 <b>${esc(x.skill)}</b> — ${esc(x.goal)}</p>`).join('')}</div></div>`;
    if(k==='security')return `<h1>Sécurité & confidentialité</h1><div class="wkplus-card"><h2>Bonnes pratiques</h2><ul class="wkplus-list"><li>Utilise un mot de passe unique et robuste.</li><li>Ne partage jamais ton code de connexion ou tes clés API.</li><li>Vérifie les liens avant d’envoyer tes documents.</li><li>Déconnecte-toi sur les appareils partagés.</li></ul><button class="ghost" data-a="go" data-id="compte">Gérer mon compte</button><button class="ghost" data-a="go" data-id="parametres">Paramètres et confidentialité</button><p class="meta">La journalisation serveur, les sauvegardes automatiques et la détection anti-fraude doivent être configurées dans Supabase avant d’être annoncées comme actives.</p></div>`;
    if(k==='notifications')return `<h1>Centre de notifications</h1><div class="wkplus-card"><p>Le navigateur peut bloquer le son tant que tu n’as pas interagi avec la page.</p><button data-a="wksound">Activer et tester le son</button><label style="margin-top:12px"><input id="wkSoundEnabled" type="checkbox" ${wkStore('sound',true)?'checked':''}> Autoriser le son des notifications sur cet appareil</label><p class="meta">Le son fonctionne après un clic utilisateur et selon les réglages du navigateur.</p><button class="ghost" data-a="go" data-id="notifications">Voir mes notifications reçues</button></div>`;
-   return `<h1>WORKLY — Espace d’évolution</h1><p class="sub">Tous les nouveaux modules réunis au même endroit. Choisis un outil pour l’ouvrir.</p><div class="wkplus-grid wkplus-home-grid">${wkRoleFeatures().map(x=>`<button class="wkplus-card" style="text-align:left;color:var(--text);cursor:pointer" data-a="wkfeature" data-id="${x[0]}"><div class="wkplus-icon">${x[1]}</div><h2>${x[2]}</h2><p>${x[3]}</p><span class="wkplus-pill">Ouvrir le module →</span></button>`).join('')}</div><div class="wkplus-note"><b>À savoir :</b> les écrans, formulaires et enregistrements locaux sont utilisables dans cette version. Les fonctions qui impliquent une IA distante, une vérification officielle, des paiements, des invitations ou des données partagées nécessitent encore leurs connexions sécurisées.</div>`;
+   return `<h1>WORKLY — Espace d’évolution</h1><p class="sub">Tous les nouveaux modules réunis au même endroit. Choisis un outil pour l’ouvrir.</p><div class="wkplus-grid wkplus-home-grid">${wkRoleFeatures().map(x=>`<button class="wkplus-card" style="text-align:left;color:var(--text);cursor:pointer" data-a="wkfeature" data-id="${x[0]}"><div class="wkplus-icon">${x[1]}</div><h2>${x[2]}</h2><p>${x[3]}</p><span class="wkplus-pill">Ouvrir le module →</span></button>`).join('')}</div>`;
   }
   function vWorklyPlus(){if(!S.user){go('connexion');return}if(!wkFeatureAllowed(wkActive)&&wkActive!=='home')wkActive='home';const roleLabel=role()==='entreprise'?'Espace entreprise':'Espace candidat';const back=wkActive!=='home'?'<button class="ghost" data-a="wkfeature" data-id="home">← Retour aux modules</button>':'';$('#view').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><div><h1>WORKLY+</h1><p class="sub">${roleLabel}</p></div></div>${back}<div id="wkPlusContent">${wkPanel(wkActive)}</div>`;}
   window.__wkVPlus=vWorklyPlus;
