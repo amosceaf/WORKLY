@@ -235,7 +235,7 @@
       <div class="wk-job-section">
         <div class="wk-job-section-title"><span>03</span><div><h2>Secteur et compétences</h2><p>Aide les candidats à identifier rapidement la pertinence de l’offre.</p></div></div>
         <label>Secteur d’activité <b>*</b></label>
-        ${picker("r","et","ed",e.field)}
+        ${picker("r","et","ed",e.field)}<input type="hidden" id="ed" value="${v("field")}">
         <div class="grid wk-job-fields" style="margin-top:12px">
           <div><label for="eg">Compétences recherchées</label><input id="eg" value="${esc((e.tags||[]).join(", "))}" placeholder="Ex. Excel, gestion, communication"></div>
           <div><label for="edl">Date limite de candidature</label><input id="edl" type="date" value="${v("deadline")}"></div>
@@ -2989,7 +2989,7 @@ a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
   observer.observe(document.body,{childList:true,subtree:true,characterData:true});
   apply();
   const priorParam=vParam;
-  vParam=function(){priorParam();const card=[...document.querySelectorAll('#view .card')].find(x=>x.textContent.includes('Langue'));if(!card)return;const d=card.querySelector('details');if(!d)return;const c=code();d.innerHTML=`<summary style="cursor:pointer;font-weight:700;font-size:18px">🌍 ${c==='en'?'App language':c==='es'?'Idioma de la aplicación':c==='pt'?'Idioma do aplicativo':c==='it'?'Lingua dell’applicazione':c==='de'?'App-Sprache':'Langue de l’application'}</summary><p class="meta">${c==='fr'?'Choisis la langue de ton espace.':c==='en'?'Choose the language of your workspace.':c==='es'?'Elige el idioma de tu espacio.':c==='pt'?'Escolha o idioma do seu espaço.':c==='it'?'Scegli la lingua del tuo spazio.':'Wähle die Sprache deines Arbeitsbereichs.'}</p><div class="grid" style="margin-top:10px">${WK_LANGS.map(([k,n])=>`<button class="${c===k?'':'ghost'}" data-a="setpref" data-id="lang|${k}">${n}</button>`).join('')}</div>`;
+  vParam=function(){priorParam();const card=[...document.querySelectorAll('#view .card')].find(x=>x.querySelector('details summary')?.textContent.includes('🌍'));if(!card)return;const d=card.querySelector('details');if(!d)return;const c=code();d.innerHTML=`<summary style="cursor:pointer;font-weight:700;font-size:18px">🌍 ${c==='en'?'App language':c==='es'?'Idioma de la aplicación':c==='pt'?'Idioma do aplicativo':c==='it'?'Lingua dell’applicazione':c==='de'?'App-Sprache':'Langue de l’application'}</summary><p class="meta">${c==='fr'?'Choisis la langue de ton espace.':c==='en'?'Choose the language of your workspace.':c==='es'?'Elige el idioma de tu espacio.':c==='pt'?'Escolha o idioma do seu espaço.':c==='it'?'Scegli la lingua del tuo spazio.':'Wähle die Sprache deines Arbeitsbereichs.'}</p><div class="grid" style="margin-top:10px">${WK_LANGS.map(([k,n])=>`<button class="${c===k?'':'ghost'}" data-a="setpref" data-id="lang|${k}">${n}</button>`).join('')}</div>`;
   };
   const priorSet=A.setpref;
   A.setpref=function(v){if(v.startsWith('lang|')){const c=v.split('|')[1];if(!LANGS.has(c))return;save('lang',c);document.documentElement.lang=c;try{localStorage.setItem('wk3_evolia_language',c)}catch(e){}location.reload();return;}return priorSet(v);};
