@@ -1467,6 +1467,121 @@ try{
 
 
 <script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }</script>
+
+<!-- WORKLY V17 — interface sobre, confidentialité des offres et mot de passe -->
+<style id="wk-v17-polish">
+/* Boutons : hiérarchie visuelle sobre et cohérente */
+button{border-radius:11px;min-height:40px;padding:10px 16px;font-weight:700;letter-spacing:.005em;transition:background-color .16s,border-color .16s,box-shadow .16s,transform .16s}
+button:not(:disabled):hover{filter:brightness(.97);box-shadow:0 4px 12px rgba(20,35,75,.10)}
+button:not(:disabled):active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 35%,transparent);outline-offset:2px}
+button.ghost{border:1px solid var(--line);background:var(--surface);color:var(--text)}
+button.lnk{min-height:32px;border:0;box-shadow:none}
+.btns{gap:9px}
+.wkplus-card button,.wkpc-card{border-radius:13px}
+.wk-settings-password{display:grid;gap:10px;padding:14px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.wk-password-field{display:flex;gap:8px;align-items:center}
+.wk-password-field input{min-width:0;flex:1}
+.wk-password-field button{flex:0 0 auto}
+.wk-password-help{font-size:12px;color:var(--muted);margin:0}
+.wk-password-help.ok{color:var(--ok)}
+.wk-password-help.warn{color:var(--warn)}
+</style>
+<script id="wk-v17-polish-script">
+(function(){
+ 'use strict';
+ try{
+  const q=s=>document.querySelector(s);
+  const emojiPattern=/[\\p{Extended_Pictographic}\\uFE0F\\u200D]|[☆★]/gu;
+  const protectedText='input,textarea,[contenteditable="true"],.wk-feed-body,.co-post-body,.co-about,.wk-comment,.wk-comments,.wk-social-summary,.wk-user-content';
+  function cleanInterface(root){
+   if(!root)return;
+   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+   const nodes=[];let n;
+   while((n=walker.nextNode()))nodes.push(n);
+   for(const node of nodes){
+    const p=node.parentElement;
+    if(!p||p.closest('#bell,script,style,'+protectedText))continue;
+    const next=node.nodeValue.replace(emojiPattern,'').replace(/\\s{2,}/g,' ');
+    if(next!==node.nodeValue)node.nodeValue=next;
+   }
+   const attrs=['title','aria-label','placeholder'];
+   root.querySelectorAll?.('*').forEach(el=>{
+    if(el.closest('#bell,script,style,'+protectedText))return;
+    attrs.forEach(a=>{const v=el.getAttribute(a);if(v&&emojiPattern.test(v)){emojiPattern.lastIndex=0;el.setAttribute(a,v.replace(emojiPattern,''))}emojiPattern.lastIndex=0});
+   });
+   root.querySelectorAll?.('.co-company-info .chip').forEach(el=>{
+    if(/entreprise non vérifiée/i.test(el.textContent))el.remove();
+   });
+   root.querySelectorAll?.('.wk-green-check').forEach(el=>{
+    if(role()==='candidat')el.title='Candidat certifié';
+    else if(role()==='entreprise')el.title='Entreprise vérifiée';
+   });
+   root.querySelectorAll?.('#wkHdrId .wk-green-check').forEach(el=>{
+    el.title=role()==='candidat'?'Candidat certifié':'Entreprise vérifiée';
+   });
+   /* Les détails d’abonnement ne sont jamais affichés sur une fiche publique. */
+   root.querySelectorAll?.('.co-company-card,.wk-pf-layout,.wk-feed-card,.wk-search-item').forEach(card=>{
+    card.querySelectorAll('.wk-plan-label,.wk-plan-badge,[data-plan-label]').forEach(el=>el.remove());
+    card.querySelectorAll('.badge,.chip,.meta,span,b,strong,p,small').forEach(el=>{
+     if(el.closest('.wk-feed-body,.co-post-body,.co-about'))return;
+     const t=(el.textContent||'').trim();
+     if(/^(offre actuelle\\s*:?\\s*)?(premium|starter|business|pro|gratuit|free|basic)(\\s*(?:·|\\||-).*)?$/i.test(t))el.remove();
+    });
+   });
+  }
+  let scheduled=false;
+  function scheduleClean(){
+   if(scheduled)return;scheduled=true;
+   requestAnimationFrame(()=>{scheduled=false;cleanInterface(document.body)});
+  }
+  cleanInterface(document.body);
+  const observer=new MutationObserver(scheduleClean);
+  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+  const previousParam=window.vParam;
+  if(typeof previousParam==='function'){
+   window.vParam=function(){previousParam();scheduleClean()};
+  }
+  /* Modification du mot de passe : confirmation, affichage contrôlé et validation. */
+  if(typeof A!=='undefined'){
+   A.pwform=()=>{
+    const host=q('#pwbox');if(!host)return;
+    host.innerHTML='<div class="wk-settings-password"><div><label for="npw">Nouveau mot de passe</label><div class="wk-password-field"><input id="npw" type="password" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum"><button type="button" class="ghost" data-a="pwvisibility" data-id="npw">Afficher</button></div></div><div><label for="npwconfirm">Confirmer le nouveau mot de passe</label><input id="npwconfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Saisis-le une seconde fois"></div><p id="wk-pw-quality" class="wk-password-help">Utilise au moins 8 caractères et évite les mots de passe faciles à deviner.</p><div class="btns"><button type="button" data-a="pwsave">Enregistrer le nouveau mot de passe</button><button type="button" class="ghost" data-a="pwcancel">Annuler</button></div></div>';
+    const input=q('#npw'),help=q('#wk-pw-quality');
+    input?.addEventListener('input',()=>{
+     const v=input.value;
+     const weak=v.length<8||/^(.)\\1+$|123456|password|azerty|qwerty/i.test(v);
+     help.className='wk-password-help '+(weak?'warn':'ok');
+     help.textContent=weak?'Mot de passe trop court ou trop facile à deviner.':'Longueur suffisante. Confirme le mot de passe avant l’enregistrement.';
+    });
+   };
+   A.pwvisibility=id=>{
+    const input=document.getElementById(id);if(!input)return;
+    const show=input.type==='password';input.type=show?'text':'password';
+    const b=document.querySelector('[data-a="pwvisibility"][data-id="'+id+'"]');
+    if(b)b.textContent=show?'Masquer':'Afficher';
+   };
+   A.pwcancel=()=>{const h=q('#pwbox');if(h)h.innerHTML=''};
+   A.pwsave=async()=>{
+    const p=q('#npw')?.value||'',confirmValue=q('#npwconfirm')?.value||'';
+    if(p.length<8){toast('Le mot de passe doit contenir au moins 8 caractères.');return}
+    if(/^(.)\\1+$|123456|password|azerty|qwerty/i.test(p)){toast('Choisis un mot de passe moins facile à deviner.');return}
+    if(p!==confirmValue){toast('Les deux mots de passe ne correspondent pas.');return}
+    const b=document.querySelector('#pwbox [data-a="pwsave"]');if(b){b.disabled=true;b.textContent='Enregistrement…'}
+    try{
+     const result=await SB.auth.updateUser({password:p});
+     if(result.error){toast(msgErr(result.error));return}
+     toast('Mot de passe modifié avec succès.');
+     const h=q('#pwbox');if(h)h.innerHTML='<p class="meta">Ton mot de passe a été mis à jour.</p>';
+    }catch(e){toast('Modification impossible : '+(e.message||'réessaie plus tard'))}
+    finally{if(b&&b.isConnected){b.disabled=false;b.textContent='Enregistrer le nouveau mot de passe'}}
+   };
+  }
+  scheduleClean();
+ }catch(e){console.error('WORKLY V17 interface :',e)}
+})();
+</script>
+
 </body> </html>&#x20;
 
 <style id="wk-v10-layout-voice">
