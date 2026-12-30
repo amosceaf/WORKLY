@@ -2844,5 +2844,30 @@ body.wk-drawer-open #wk-backdrop{display:block}
 }catch(e){console.error('WORKLY bloc C :',e)}})();
 </script>
 
+<!-- WORKLY : retrait de l'entrée WORKLY+ sans toucher aux modules existants -->
+<style>
+a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
+</style>
+<script>
+(function(){
+ 'use strict';
+ const removePlusEntry=()=>{
+  document.querySelectorAll('a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]').forEach(el=>el.remove());
+ };
+ const leavePlusRoute=()=>{
+  if(location.hash.replace(/^#/,'').toLowerCase()==='worklyplus'){
+   const target=window.S&&S.user?'tableau':'accueil';
+   history.replaceState(null,'','#'+target);
+   window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+ };
+ removePlusEntry();
+ leavePlusRoute();
+ new MutationObserver(()=>{removePlusEntry();leavePlusRoute()})
+  .observe(document.documentElement,{childList:true,subtree:true});
+ window.addEventListener('hashchange',leavePlusRoute);
+})();
+</script>
+
 </body>
 </html>
