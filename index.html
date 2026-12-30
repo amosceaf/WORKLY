@@ -1591,7 +1591,7 @@ button.lnk{min-height:32px;border:0;box-shadow:none}
 <script>
 (()=> {
  const arrows=/[👉←→↔↩↪⬅➡⬆⬇↖↗↘↙⇐⇒⇦⇨➜➝➞➟➠➡️⬅️]/gu;
- const skip='input,textarea,select,[contenteditable="true"],.post-body,.feed-content,.comment-body';
+ const skip='script,style,noscript,input,textarea,select,[contenteditable="true"],.post-body,.feed-content,.comment-body';
  const clean=root=>{
   if(!root)return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
