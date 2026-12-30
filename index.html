@@ -1586,6 +1586,32 @@ button.lnk{min-height:32px;border:0;box-shadow:none}
 })();
 </script>
 
+
+<!-- WORKLY V18 : nettoyage des flèches dans l'interface -->
+<script>
+(()=> {
+ const arrows=/[👉←→↔↩↪⬅➡⬆⬇↖↗↘↙⇐⇒⇦⇨➜➝➞➟➠➡️⬅️]/gu;
+ const skip='input,textarea,select,[contenteditable="true"],.post-body,.feed-content,.comment-body';
+ const clean=root=>{
+  if(!root)return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];let n;
+  while((n=walker.nextNode()))if(!n.parentElement?.closest(skip))nodes.push(n);
+  for(const node of nodes)node.nodeValue=node.nodeValue.replace(arrows,' ').replace(/ {2,}/g,' ');
+  root.querySelectorAll?.('[title],[aria-label]').forEach(el=>{
+   if(el.id==='bell')return;
+   for(const attr of ['title','aria-label']){
+    const v=el.getAttribute(attr);if(v&&arrows.test(v)){arrows.lastIndex=0;el.setAttribute(attr,v.replace(arrows,' ').replace(/ {2,}/g,' '));}
+    arrows.lastIndex=0;
+   }
+  });
+ };
+ const run=()=>clean(document.querySelector('#view')||document.body);
+ run();
+ const root=document.querySelector('#view')||document.body;
+ new MutationObserver(()=>run()).observe(root,{childList:true,subtree:true,characterData:true});
+})();
+</script>
 </body> </html>&#x20;
 
 <style id="wk-v10-layout-voice">
@@ -2300,14 +2326,11 @@ window.addEventListener('hashchange',sched);
 const PLUS=[
 ['offers','📝','Publication d’offres','Création, modification et sponsorisation des annonces.'],
 ['apps','📋','Gestion des candidatures','Suivi, tri et classement des candidats.'],
-['search','🔎','Recherche avancée','Filtres par métier, compétences, expérience et pays.'],
 ['interview','🎥','WORKLY Interview','Préparation et conduite des entretiens avec les candidats.'],
 ['pool','⭐','Talent Pool','Constitution d’une base de talents.'],
 ['stats','📊','Statistiques avancées','Performances des annonces et analyses de recrutement.'],
-['team','👥','Gestion d’équipe RH','Collaboration entre plusieurs recruteurs.'],
 ['vis','🚀','Visibilité renforcée','Meilleure exposition des offres.'],
-['import','⬆️','Importation d’offres','Possibilité d’importer des annonces externes.'],
-['guar','🛡️','Garantie Satisfait ou Prolongé','Prolongation d’une annonce sponsorisée si elle reçoit moins de 10 candidatures ciblées.']];
+];
 let PK2='home';
 const isSp=j=>(j.featured_until&&new Date(j.featured_until)>new Date())||(j.urgent_until&&new Date(j.urgent_until)>new Date());
 const fdt=d=>new Date(d).toLocaleDateString('fr-FR');
