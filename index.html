@@ -922,7 +922,8 @@ try {
    ['notifications','🔔','Centre de notifications','Préférences de notification et test sonore après activation par un clic.']
   ];
   const wkRoleFeatures=()=>role()==='entreprise'
-    
+    ?featureDefs.filter(x=>['recruiter','analytics','notifications'].includes(x[0]))
+    :featureDefs.filter(x=>['pass','interview','global','academy','notifications'].includes(x[0]));
   const wkFeatureAllowed=k=>wkRoleFeatures().some(x=>x[0]===k);
   let wkActive='home';
   const wkField=(id,label,placeholder='',value='')=>`<label>${label}</label><input id="${id}" placeholder="${placeholder}" value="${esc(value)}">`;
