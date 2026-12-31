@@ -3304,25 +3304,31 @@ a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
  try{
   const q=s=>document.querySelector(s);
   const APP='https://amosceaf.github.io/WORKLY/';
-  if(SB&&SB.auth&&SB.functions){
-   SB.auth.signUp=async function(credentials){
-    const email=String(credentials?.email||'').trim().toLowerCase();
-    const password=String(credentials?.password||'');
-    const metadata=credentials?.options?.data||{};
-    if(!/^\S+@\S+\.\S+$/.test(email))return{data:{user:null,session:null},error:{message:'Veuillez saisir une adresse e-mail valide.'}};
-    if(password.length<8||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))return{data:{user:null,session:null},error:{message:'Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.'}};
-    try{
-     const {data,error}=await SB.functions.invoke('workly-auth-email',{body:{action:'signup',email,password,metadata}});
-     if(error){
-      let message=error.message||'La création du compte est momentanément indisponible.';
-      try{const body=await error.context.json();if(body?.message)message=body.message}catch(_e){}
-      return{data:{user:null,session:null},error:{message,status:error.context?.status}};
-     }
-     if(!data?.user?.id)return{data:{user:null,session:null},error:{message:'Le compte n’a pas pu être préparé. Réessayez.'}};
-     return{data:{user:data.user,session:null},error:null};
-    }catch(e){console.error('Workly custom signup',e);return{data:{user:null,session:null},error:{message:'Le service d’inscription est momentanément indisponible.'}}}
-   };
+  const customSignup=async function(credentials){
+   const email=String(credentials?.email||'').trim().toLowerCase();
+   const password=String(credentials?.password||'');
+   const metadata=credentials?.options?.data||{};
+   if(!/^\\S+@\\S+\\.\\S+$/.test(email))return{data:{user:null,session:null},error:{message:'Veuillez saisir une adresse e-mail valide.'}};
+   if(password.length<8||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))return{data:{user:null,session:null},error:{message:'Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.'}};
+   try{
+    const {data,error}=await SB.functions.invoke('workly-auth-email',{body:{action:'signup',email,password,metadata}});
+    if(error){
+     let message=error.message||'La création du compte est momentanément indisponible.';
+     try{const body=await error.context.json();if(body?.message)message=body.message}catch(_e){}
+     return{data:{user:null,session:null},error:{message,status:error.context?.status}};
+    }
+    if(!data?.user?.id)return{data:{user:null,session:null},error:{message:'Le compte n’a pas pu être préparé. Réessayez.'}};
+    return{data:{user:data.user,session:null},error:null};
+   }catch(e){console.error('Workly custom signup',e);return{data:{user:null,session:null},error:{message:'Le service d’inscription est momentanément indisponible.'}}}
+  };
+  function installCustomSignup(){
+   if(typeof SB==='undefined'||!SB?.auth||!SB?.functions)return false;
+   if(SB.auth.__wkCustomSignup)return true;
+   SB.auth.signUp=customSignup;
+   SB.auth.__wkCustomSignup=true;
+   return true;
   }
+  if(!installCustomSignup()){let signupTries=0;const signupTimer=setInterval(()=>{if(installCustomSignup()||++signupTries>100)clearInterval(signupTimer)},100)}
   const oldForgot=vOubli;
   vOubli=function(){
    oldForgot();
@@ -3382,13 +3388,23 @@ a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
     if(!error&&data?.session&&!routed){routed=true;window.__wkRecoveryPending=true;go('reset')}
    }catch(e){console.error('Workly recovery session',e)}
   };
-  SB?.auth?.onAuthStateChange?.((event,session)=>{
-   if(event==='PASSWORD_RECOVERY'&&session){window.__wkRecoveryPending=true;routed=true;go('reset')}
-  });
+  let recoveryListenerAttached=false;
+  function attachRecoveryListener(){
+   if(typeof SB==='undefined'||!SB?.auth)return false;
+   if(!recoveryListenerAttached){
+    SB.auth.onAuthStateChange((event,session)=>{
+     if(event==='PASSWORD_RECOVERY'&&session){window.__wkRecoveryPending=true;routed=true;go('reset')}
+    });
+    recoveryListenerAttached=true;
+   }
+   routeRecovery();
+   return true;
+  }
+  if(!attachRecoveryListener()){let recoveryTries=0;const recoveryTimer=setInterval(()=>{if(attachRecoveryListener()||++recoveryTries>100)clearInterval(recoveryTimer)},100)}
   window.addEventListener('hashchange',routeRecovery);
   setTimeout(routeRecovery,120);
   setTimeout(routeRecovery,900);
-  setTimeout(async()=>{try{if(route()==='reset'){const {data}=await SB.auth.getSession();if(data?.session)go('reset')}}catch(_e){}},1200);
+  setTimeout(async()=>{try{if(route()==='reset'&&typeof SB!=='undefined'){const {data}=await SB.auth.getSession();if(data?.session)go('reset')}}catch(_e){}},1200);
  }catch(e){console.error('Workly final recovery fix',e)}
 })();
 </script>
