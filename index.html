@@ -3308,7 +3308,7 @@ a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
    const email=String(credentials?.email||'').trim().toLowerCase();
    const password=String(credentials?.password||'');
    const metadata=credentials?.options?.data||{};
-   if(!/^\\S+@\\S+\\.\\S+$/.test(email))return{data:{user:null,session:null},error:{message:'Veuillez saisir une adresse e-mail valide.'}};
+   if(!/^\S+@\S+\.\S+$/.test(email))return{data:{user:null,session:null},error:{message:'Veuillez saisir une adresse e-mail valide.'}};
    if(password.length<8||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))return{data:{user:null,session:null},error:{message:'Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.'}};
    try{
     const {data,error}=await SB.functions.invoke('workly-auth-email',{body:{action:'signup',email,password,metadata}});
