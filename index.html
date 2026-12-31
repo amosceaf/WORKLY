@@ -1823,6 +1823,49 @@ button.lnk{min-height:32px;border:0;box-shadow:none}
    }catch(e){toast('Une erreur est survenue. Veuillez réessayer.');console.error('WORKLY reset request',e)}
    finally{if(btn){btn.disabled=false;btn.textContent='Envoyer le lien de réinitialisation'}}
   };
+  const authParams=new URLSearchParams(location.search);
+  const authToken=authParams.get('token_hash');
+  const authType=authParams.get('type');
+  if(authToken&&(authType==='recovery'||authType==='signup'))window.__wkPendingAuthLink={tokenHash:authToken,type:authType};
+  const renderBase=render;
+  const vAuthVerify=function(){
+   const recovery=window.__wkPendingAuthLink?.type==='recovery';
+   q('#view').innerHTML='<div class="brand" style="text-align:center"><h1 style="margin:6px 0">WORKLY</h1><p class="sub">Sécurisation de votre compte</p></div><div class="card" style="max-width:520px;margin:18px auto;padding:24px"><h2>'+(recovery?'Réinitialiser votre mot de passe':'Confirmer votre adresse e-mail')+'</h2><p class="meta" style="line-height:1.7">'+(recovery?'Votre demande de réinitialisation est prête. Cliquez ci-dessous pour vérifier le lien et choisir un nouveau mot de passe.':'Votre inscription Workly est prête. Confirmez votre adresse e-mail pour activer votre compte et ouvrir votre espace.')+'</p><div class="btns" style="margin-top:18px"><button type="button" data-a="verifyAuthLink">'+(recovery?'Continuer vers la réinitialisation':'Confirmer et ouvrir mon espace')+'</button></div><p class="meta" style="margin-top:14px">Ce lien est personnel et ne peut être utilisé qu’une seule fois.</p></div>';
+  };
+  render=function(){if(window.__wkPendingAuthLink){vAuthVerify();return}return renderBase()};
+  if(window.__wkPendingAuthLink)vAuthVerify();
+  A.verifyAuthLink=async function(){
+   const pending=window.__wkPendingAuthLink;
+   if(!pending)return;
+   const btn=q('[data-a="verifyAuthLink"]');
+   if(btn){btn.disabled=true;btn.textContent='Vérification sécurisée…'}
+   try{
+    const {data,error}=await SB.auth.verifyOtp({token_hash:pending.tokenHash,type:pending.type});
+    if(error||!data?.session){
+     window.__wkPendingAuthLink=null;
+     history.replaceState(null,'',location.pathname);
+     toast('Ce lien est expiré ou invalide. Demandez un nouveau lien si nécessaire.');
+     go(pending.type==='recovery'?'oubli':'connexion');
+     return;
+    }
+    window.__wkPendingAuthLink=null;
+    history.replaceState(null,'',location.pathname);
+    await loadAll();
+    if(pending.type==='recovery'){
+     window.__wkRecoveryPending=true;
+     go('reset');
+    }else if(S.user){
+     toast('Adresse e-mail confirmée. Bienvenue sur Workly.');
+     go(role()==='candidat'?'feed':'tableau');
+    }else{
+     toast('Adresse confirmée, mais votre profil n’a pas pu être chargé. Reconnectez-vous.');
+     go('connexion');
+    }
+   }catch(e){
+    console.error('Workly email verification',e);
+    toast('La vérification a échoué. Réessayez ou demandez un nouveau lien.');
+   }finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Confirmer'}}
+  };
   const oldForgot=vOubli;
   vOubli=function(){
    oldForgot();
