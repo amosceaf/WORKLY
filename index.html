@@ -731,10 +731,8 @@ try {
       }
       const name=document.createElement('span');name.className='wk-selected-media-name';name.textContent=file.name;card.appendChild(name);
       const remove=document.createElement('button');remove.type='button';remove.className='wk-selected-media-remove';remove.textContent='Retirer';remove.addEventListener('click',()=>{
-        const input=kind==='pdf'?$('#wkFeedDocs'):$('#wkFeedFiles');if(!input)return;
-        const dt=new DataTransfer();Array.from(input.files||[]).forEach((f,n)=>{if(n!==index||input!==$('#wkFeedFiles')&&kind==='pdf')dt.items.add(f)});
-        if(input===$('#wkFeedFiles')){const mediaFiles=Array.from(input.files||[]);const target=files[index];const next=new DataTransfer();mediaFiles.forEach(f=>{if(f!==target)next.items.add(f)});input.files=next.files}
-        else {const docs=Array.from(input.files||[]);const target=files[index];const next=new DataTransfer();docs.forEach(f=>{if(f!==target)next.items.add(f)});input.files=next.files}
+        const input=kind==='pdf'||kind==='file'?$('#wkFeedDocs'):$('#wkFeedFiles');if(!input)return;
+        const next=new DataTransfer();Array.from(input.files||[]).forEach(f=>{if(f!==file)next.items.add(f)});input.files=next.files;
         host.querySelectorAll('[data-object-url]').forEach(n=>URL.revokeObjectURL(n.dataset.objectUrl));
         wkRenderSelectedMedia();
       });card.appendChild(remove);host.appendChild(card);
