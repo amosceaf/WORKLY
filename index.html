@@ -1795,6 +1795,76 @@ button.lnk{min-height:32px;border:0;box-shadow:none}
   document.addEventListener('change',e=>{if(e.target&&e.target.id==='wkCompanyLogoFile')saveCompanyLogo(e.target.files&&e.target.files[0]);});
 })();
 </script>
+
+<script id="wk-auth-recovery-professional">
+(function(){
+ 'use strict';
+ try{
+  const appUrl=()=>location.origin+location.pathname;
+  const recoveryActive=()=>!!(SB&&SB.auth&&SB.auth.getSession&&location.hash.includes('type=recovery'));
+  const oldSend=A.sendreset;
+  A.sendreset=async function(){
+   const input=document.querySelector('#mail');
+   const email=(input?.value||'').trim().toLowerCase();
+   if(!/^\\S+@\\S+\\.\\S+$/.test(email)){toast('Veuillez saisir une adresse e-mail valide.');input?.focus();return}
+   const btn=document.querySelector('[data-a="sendreset"]');
+   if(btn){btn.disabled=true;btn.textContent='Envoi sécurisé…'}
+   try{
+    const {error}=await SB.auth.resetPasswordForEmail(email,{redirectTo:appUrl()+'#reset'});
+    if(error){
+     const msg=String(error.message||'');
+     if(error.status===429||/rate limit|too many/i.test(msg))toast('Pour votre sécurité, veuillez patienter avant de demander un nouvel e-mail.');
+     else toast('La demande n’a pas pu être envoyée : '+msg);
+     return;
+    }
+    const box=document.querySelector('#wk-reset-info');
+    if(box)box.innerHTML='<strong>Demande prise en compte.</strong><br>Si cette adresse correspond à un compte WORKLY, vous recevrez un e-mail sécurisé contenant le lien de réinitialisation. Pensez à vérifier vos courriers indésirables.';
+    toast('Demande de réinitialisation envoyée.');
+   }catch(e){toast('Une erreur est survenue. Veuillez réessayer.');console.error('WORKLY reset request',e)}
+   finally{if(btn){btn.disabled=false;btn.textContent='Envoyer le lien de réinitialisation'}}
+  };
+  const oldForgot=vOubli;
+  vOubli=function(){
+   oldForgot();
+   const card=document.querySelector('#view .card');
+   const input=document.querySelector('#mail');
+   if(input){input.autocomplete='email';input.placeholder='nom@exemple.com'}
+   const btn=document.querySelector('[data-a="sendreset"]');
+   if(btn)btn.textContent='Envoyer le lien de réinitialisation';
+   if(card&&!card.querySelector('#wk-reset-info'))card.insertAdjacentHTML('beforeend','<p class="meta" id="wk-reset-info" style="margin-top:14px">Saisissez l’adresse e-mail associée à votre compte. Nous vous enverrons un lien sécurisé pour créer un nouveau mot de passe.</p>');
+  };
+  const oldReset=vReset;
+  vReset=function(){
+   oldReset();
+   const card=document.querySelector('#view .card');
+   if(!card)return;
+   card.innerHTML='<p class="meta">Votre identité a été vérifiée. Choisissez un nouveau mot de passe pour sécuriser votre compte WORKLY.</p><label for="pw">Nouveau mot de passe</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum"><label for="wk-pw-confirm" style="margin-top:12px">Confirmer le nouveau mot de passe</label><input id="wk-pw-confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Saisissez à nouveau le mot de passe"><div class="btns" style="margin-top:16px"><button data-a="setpw">Enregistrer mon nouveau mot de passe</button></div><p class="meta">Utilisez au moins 8 caractères et évitez les mots de passe déjà utilisés.</p>';
+  };
+  A.setpw=async function(){
+   const password=document.querySelector('#pw')?.value||'';
+   const confirm=document.querySelector('#wk-pw-confirm')?.value||'';
+   if(password.length<8){toast('Le mot de passe doit contenir au moins 8 caractères.');return}
+   if(password!==confirm){toast('Les deux mots de passe ne correspondent pas.');return}
+   const btn=document.querySelector('[data-a="setpw"]');
+   if(btn){btn.disabled=true;btn.textContent='Mise à jour sécurisée…'}
+   try{
+    const {data,error}=await SB.auth.updateUser({password});
+    if(error){toast('Impossible de modifier le mot de passe : '+msgErr(error));return}
+    const card=document.querySelector('#view .card');
+    if(card)card.innerHTML='<div style="text-align:center;padding:16px 4px"><h2>Mot de passe mis à jour</h2><p class="meta">Votre mot de passe WORKLY a été modifié avec succès. Vous pouvez maintenant vous connecter avec vos nouveaux identifiants.</p><div class="btns"><button data-a="logout">Se déconnecter</button><button class="ghost" data-a="go" data-id="connexion">Aller à la connexion</button></div></div>';
+    toast('Votre mot de passe a été modifié avec succès.');
+   }catch(e){toast('La mise à jour a échoué. Veuillez demander un nouveau lien.');console.error('WORKLY password update',e)}
+   finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Enregistrer mon nouveau mot de passe'}}
+  };
+  SB?.auth?.onAuthStateChange?.((event,session)=>{
+   if(event==='PASSWORD_RECOVERY'){go('reset');setTimeout(()=>{if(route()!=='reset')go('reset')},0)}
+  });
+  if(/error_code=otp_expired|error=access_denied/.test(location.hash)){
+   setTimeout(()=>{history.replaceState(null,'',location.pathname);toast('Ce lien de réinitialisation a expiré ou a déjà été utilisé. Demandez-en un nouveau.');go('oubli')},500);
+  }
+ }catch(e){console.error('WORKLY auth recovery fix',e)}
+})();
+</script>
 </body> </html>&#x20;
 
 <style id="wk-v10-layout-voice">
