@@ -895,7 +895,7 @@ try {
     const w=window.open('','_blank');
     if(!w){toast('Autorise les fenêtres pop-up pour exporter ton CV');return;}
     const u=S.user;
-    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>CV - ${esc(u.nom||'Candidat')}</title><style>body{font:14px/1.55 Arial,sans-serif;color:#172033;max-width:800px;margin:40px auto;padding:0 28px}h1{font-size:25px;margin:0 0 4px}p{white-space:pre-wrap;margin-top:22px}.meta{color:#58657a}@media print{body{margin:15mm auto}}</style></head><body><h1>${esc(u.nom||'Candidat')}</h1><div class="meta">${esc(u.poste||'')} · ${esc(u.pays||'')} · ${esc(u.email||'')}</div><p>${esc(cv).replace(/\n/g,'<br>')}</p><script>window.onload=()=>{window.focus();window.print()}<\/script></html>`);
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>CV - ${esc(u.nom||'Candidat')}</title><style>body{font:14px/1.55 Arial,sans-serif;color:#172033;max-width:800px;margin:40px auto;padding:0 28px}h1{font-size:25px;margin:0 0 4px}p{white-space:pre-wrap;margin-top:22px}.meta{color:#58657a}@media print{body{margin:15mm auto}}</style></head><body><h1>${esc(u.nom||'Candidat')}</h1><div class="meta">${esc(u.poste||'')} · ${esc(u.pays||'')} · ${esc(u.email||'')}</div><p>${esc(cv).replace(/\n/g,'<br>')}</p><script>window.onload=()=>{window.focus();window.print()}<\/script>`);
     w.document.close();
   };
 
@@ -1645,7 +1645,7 @@ button.lnk{min-height:32px;border:0;box-shadow:none}
  try{
   const q=s=>document.querySelector(s);
   const emojiPattern=/[\p{Extended_Pictographic}\uFE0F\u200D]|[☆★]/gu;
-  const protectedText='input,textarea,[contenteditable="true"],.wk-feed-body,.co-post-body,.co-about,.wk-comment,.wk-comments,.wk-social-summary,.wk-user-content';
+  const protectedText='input,textarea,[contenteditable="true"],.wk-feed-body,.co-post-body,.co-about,.wk-comment,.wk-comments,.wk-social-summary,.wk-user-content,.wk-evolia-hub,.wk-evolia-action,.wk-evolia-mark,[data-a="evo"],.wk-community-social,.wk-social-actions,.wk-rx2,.wk-fb-bar,.wk-reaction-picker';
   function cleanInterface(root){
    if(!root)return;
    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
@@ -1865,7 +1865,7 @@ button.lnk{min-height:32px;border:0;box-shadow:none}
  }catch(e){console.error('WORKLY auth recovery fix',e)}
 })();
 </script>
-</body> </html>&#x20;
+ &#x20;
 
 <style id="wk-v10-layout-voice">
 /* Offres entreprises : quatre formules compactes, crédits à l’usage en dessous. */
@@ -2380,25 +2380,7 @@ A.feedPost=async function(){
  const r=await SB.from('company_posts').insert({owner:S.uid,body,photos,videos});
  if(r.error){toast('Publication impossible : '+r.error.message);return}
  toast('Publication ajoutée');A.feed()};
-const FB=[['like','👍','J’aime'],['love','❤️','J’adore'],['haha','😂','Haha'],['wow','😮','Waouh'],['sad','😢','Triste'],['clap','👏','Bravo']];
-const DEF='👍 J’aime\u200b',LIKE='👍 J’aime';let fbT=null,fbLP=false;
-const fbClose=()=>document.querySelectorAll('.wk-fb-bar').forEach(x=>x.remove());
-function fbOpen(b){fbClose();b.parentElement.insertAdjacentHTML('beforeend',`<div class="wk-fb-bar">${FB.map(([k,e,l])=>`<button type="button" title="${l}" aria-label="${l}" data-a="wkSetReaction" data-id="${b.dataset.id}|${k}">${e}</button>`).join('')}</div>`)}
-const fbSel='[data-a="wkReactionPicker"]',coarse=()=>matchMedia('(pointer:coarse)').matches;
-document.addEventListener('mouseover',e=>{const b=e.target.closest(fbSel);if(!b||coarse())return;clearTimeout(fbT);fbT=setTimeout(()=>fbOpen(b),350)});
-document.addEventListener('mouseout',e=>{const b=e.target.closest(fbSel);if(b)clearTimeout(fbT);const bar=e.target.closest('.wk-fb-bar');if(bar&&!bar.contains(e.relatedTarget)&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest(fbSel)))setTimeout(fbClose,300)});
-document.addEventListener('pointerdown',e=>{const b=e.target.closest(fbSel);if(!b||e.pointerType==='mouse')return;clearTimeout(fbT);fbT=setTimeout(()=>{fbLP=true;fbOpen(b)},450)});
-['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>clearTimeout(fbT)));
-document.addEventListener('contextmenu',e=>{if(e.target.closest(fbSel))e.preventDefault()});
-document.addEventListener('click',e=>{if(!e.target.closest('.wk-fb-bar,'+fbSel)||e.target.closest('.wk-fb-bar button'))fbClose()});
-A.wkReactionPicker=(key,b)=>{
- if(!b)return;
- fbLP=false;
- const existing=b.parentElement?.querySelector('.wk-fb-bar');
- if(existing){existing.remove();return}
- fbClose();
- fbOpen(b);
-};
+const DEF='👍 J’aime\u200b',LIKE='👍 J’aime';
 new MutationObserver(()=>{document.querySelectorAll('#view '+fbSel).forEach(b=>{const t=b.textContent;
  if(t==='😊 Réagir'){b.textContent=DEF;b.classList.remove('wk-liked')}else if(t===DEF)b.classList.remove('wk-liked');else b.classList.add('wk-liked')})}).observe($('#view'),{childList:true,subtree:true,characterData:true});
 }catch(e){console.error('Final UI :',e)}
@@ -2740,7 +2722,7 @@ setTimeout(()=>{try{drawNav();tick()}catch(e){}},0);
 
 <!-- ============================================================
      WORKLY × SasPay — BLOC A : paiements
-     A coller dans index.html, JUSTE AVANT la toute dernière balise </body>
+     A coller dans index.html, JUSTE AVANT la toute dernière balise 
      (après le bloc <script id="wk-password-security">).
      Aucune clé secrète ici : le navigateur ne parle qu'aux fonctions Supabase.
      ============================================================ -->
@@ -3255,13 +3237,97 @@ a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
   vParam=function(){priorParam();const card=[...document.querySelectorAll('#view .card')].find(x=>x.querySelector('details summary')?.textContent.includes('🌍'));if(!card)return;const d=card.querySelector('details');if(!d)return;const c=code();d.innerHTML=`<summary style="cursor:pointer;font-weight:700;font-size:18px">🌍 ${c==='en'?'App language':c==='es'?'Idioma de la aplicación':c==='pt'?'Idioma do aplicativo':c==='it'?'Lingua dell’applicazione':c==='de'?'App-Sprache':'Langue de l’application'}</summary><p class="meta">${c==='fr'?'Choisis la langue de ton espace.':c==='en'?'Choose the language of your workspace.':c==='es'?'Elige el idioma de tu espacio.':c==='pt'?'Escolha o idioma do seu espaço.':c==='it'?'Scegli la lingua del tuo spazio.':'Wähle die Sprache deines Arbeitsbereichs.'}</p><div class="grid" style="margin-top:10px">${WK_LANGS.map(([k,n])=>`<button class="${c===k?'':'ghost'}" data-a="setpref" data-id="lang|${k}">${n}</button>`).join('')}</div>`;
   };
   const priorSet=A.setpref;
-  A.setpref=function(v){if(v.startsWith('lang|')){const c=v.split('|')[1];if(!LANGS.has(c))return;save('lang',c);document.documentElement.lang=c;try{localStorage.setItem('wk3_evolia_language',c)}catch(e){}location.reload();return;}return priorSet(v);};
+  A.setpref=function(v){if(typeof v==='string'&&v.startsWith('lang|')){const c=v.split('|')[1];if(!LANGS.has(c))return;save('lang',c);document.documentElement.lang=c;try{localStorage.setItem('wk3_evolia_language',c)}catch(e){}const current=route();if(current==='parametres')vParam();else render();apply();return;}return priorSet(v);};
   if(typeof route==='function'&&route()==='parametres')vParam();
   // La page de recrutement arrive directement sur le formulaire, sans écran d’introduction à faire défiler.
 }catch(e){console.error('WORKLY langues et formulaire:',e)}})();
 </script>
+
+<style id="wk-final-emoji-reaction-fix">
+/* Les émojis des modules et des réactions restent visibles et ne sont jamais rognés. */
+.wk-evolia-hub,.wk-evolia-action,.wk-evolia-mark,.wk-social-actions,.wk-community-social{font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important}
+.wk-evolia-action>div:first-child,.wk-evolia-mark,.wk-rx2 button,.wk-social-actions>button{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif!important}
+.wk-social-actions{position:relative!important;display:flex!important;flex-wrap:wrap!important;overflow:visible!important;align-items:center!important}
+.wk-rx2{position:relative!important;inset:auto!important;bottom:auto!important;left:auto!important;display:flex!important;flex:1 0 100%!important;order:30!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:100%!important;max-width:100%!important;min-height:54px!important;padding:10px!important;margin:8px 0 0!important;overflow:visible!important;visibility:visible!important;opacity:1!important;background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:13px!important;box-shadow:0 6px 18px rgba(0,0,0,.12)!important;z-index:30!important}
+.wk-rx2 button{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:44px!important;min-height:44px!important;padding:7px 10px!important;font-size:27px!important;line-height:1.35!important;color:var(--text)!important;background:var(--bg)!important;border:1px solid var(--line)!important;border-radius:11px!important;opacity:1!important;visibility:visible!important}
+.wk-rx2 i{display:none!important}
+.wk-feed-card{overflow:visible!important}
+.wk-feed-media{overflow:hidden}
+@media(max-width:560px){.wk-rx2{gap:6px!important;padding:8px!important}.wk-rx2 button{min-width:42px!important;min-height:42px!important;font-size:24px!important}}
+</style>
+<script id="wk-final-password-recovery">
+(function(){
+ 'use strict';
+ try{
+  const q=s=>document.querySelector(s);
+  const APP='https://amosceaf.github.io/WORKLY/';
+  const oldForgot=vOubli;
+  vOubli=function(){
+   oldForgot();
+   const card=q('#view .card');
+   if(!card)return;
+   card.innerHTML='<p class="meta">Saisissez l’adresse e-mail associée à votre compte Workly. Nous vous enverrons un lien sécurisé pour définir un nouveau mot de passe.</p><label for="mail">Adresse e-mail</label><input id="mail" type="email" autocomplete="email" placeholder="nom@exemple.com"><div class="btns" style="margin-top:14px"><button type="button" data-a="sendreset">Recevoir le lien de réinitialisation</button><button type="button" class="ghost" data-a="go" data-id="connexion">Retour à la connexion</button></div><p class="meta" id="wk-reset-info" style="margin-top:14px">Pour votre sécurité, Workly ne confirme pas si une adresse possède un compte.</p>';
+  };
+  vReset=function(){
+   q('#view').innerHTML='<h1>Nouveau mot de passe</h1><div class="card"><p class="meta">Le lien sécurisé a été vérifié. Choisissez maintenant un nouveau mot de passe pour votre compte Workly.</p><label for="pw">Nouveau mot de passe</label><input id="pw" type="password" autocomplete="new-password" minlength="8" placeholder="8 caractères minimum"><label for="wk-pw-confirm" style="margin-top:12px">Confirmer le nouveau mot de passe</label><input id="wk-pw-confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Saisissez à nouveau le mot de passe"><p class="meta" style="margin-top:10px">Le mot de passe doit contenir au moins 8 caractères, des lettres et des chiffres.</p><div class="btns" style="margin-top:14px"><button type="button" data-a="setpw">Enregistrer mon nouveau mot de passe</button></div></div>';
+  };
+  A.sendreset=async function(){
+   const email=(q('#mail')?.value||'').trim().toLowerCase();
+   if(!/^\S+@\S+\.\S+$/.test(email)){toast('Veuillez saisir une adresse e-mail valide.');q('#mail')?.focus();return}
+   const btn=q('[data-a="sendreset"]');
+   if(btn){btn.disabled=true;btn.textContent='Envoi sécurisé…'}
+   try{
+    const {data,error}=await SB.functions.invoke('workly-auth-email',{body:{email}});
+    if(error){
+     let message='Impossible d’envoyer l’e-mail pour le moment. Veuillez réessayer dans quelques instants.';
+     try{const body=await error.context.json();if(body?.message)message=body.message}catch(_e){}
+     toast(message);return;
+    }
+    const info=q('#wk-reset-info');
+    if(info)info.textContent=data?.message||'Si un compte Workly correspond à cette adresse, un e-mail sécurisé vient de lui être envoyé. Vérifiez également vos courriers indésirables.';
+    toast('Votre demande a été prise en compte.');
+   }catch(e){console.error('Workly recovery request',e);toast('Le service de réinitialisation est momentanément indisponible.')}
+   finally{if(btn){btn.disabled=false;btn.textContent='Recevoir le lien de réinitialisation'}}
+  };
+  A.setpw=async function(){
+   const password=q('#pw')?.value||'';
+   const confirmation=q('#wk-pw-confirm')?.value||'';
+   if(password.length<8){toast('Le mot de passe doit contenir au moins 8 caractères.');return}
+   if(!/[A-Za-z]/.test(password)||!/[0-9]/.test(password)){toast('Ajoutez au moins une lettre et un chiffre au mot de passe.');return}
+   if(/^(.)\1+$|123456|password|azerty|qwerty/i.test(password)){toast('Choisissez un mot de passe moins facile à deviner.');return}
+   if(password!==confirmation){toast('Les deux mots de passe ne correspondent pas.');return}
+   const btn=q('[data-a="setpw"]');
+   if(btn){btn.disabled=true;btn.textContent='Mise à jour sécurisée…'}
+   try{
+    const {data:sessionData}=await SB.auth.getSession();
+    if(!sessionData?.session){toast('Le lien de récupération est expiré ou invalide. Demandez un nouveau lien.');go('oubli');return}
+    const {error}=await SB.auth.updateUser({password});
+    if(error){toast('Impossible de modifier le mot de passe : '+msgErr(error));return}
+    const card=q('#view .card');
+    if(card)card.innerHTML='<div style="text-align:center;padding:18px 4px"><h2>Mot de passe mis à jour</h2><p class="meta">Votre mot de passe Workly a été modifié avec succès. Vous pouvez maintenant continuer à utiliser votre compte.</p><div class="btns"><button type="button" data-a="go" data-id="accueil">Retour à Workly</button></div></div>';
+    toast('Votre mot de passe a été modifié avec succès.');
+   }catch(e){console.error('Workly password update',e);toast('La mise à jour a échoué. Demandez un nouveau lien si nécessaire.')}
+   finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Enregistrer mon nouveau mot de passe'}}
+  };
+  let routed=false;
+  const routeRecovery=async()=>{
+   if(!SB?.auth)return;
+   const h=location.hash||'';
+   if(/auth-recovery-error/.test(h)){history.replaceState(null,'',location.pathname);toast('Ce lien de réinitialisation a expiré ou a déjà été utilisé. Demandez-en un nouveau.');go('oubli');return}
+   if(!/type=recovery/.test(h)&&!window.__wkRecoveryPending)return;
+   try{
+    const {data,error}=await SB.auth.getSession();
+    if(!error&&data?.session&&!routed){routed=true;window.__wkRecoveryPending=true;go('reset')}
+   }catch(e){console.error('Workly recovery session',e)}
+  };
+  SB?.auth?.onAuthStateChange?.((event,session)=>{
+   if(event==='PASSWORD_RECOVERY'&&session){window.__wkRecoveryPending=true;routed=true;go('reset')}
+  });
+  window.addEventListener('hashchange',routeRecovery);
+  setTimeout(routeRecovery,120);
+  setTimeout(routeRecovery,900);
+ }catch(e){console.error('Workly final recovery fix',e)}
+})();
+</script>
 </body>
 </html>
-
-
-
