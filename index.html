@@ -1528,7 +1528,10 @@ try{
   try{
    const parts=String(value||'').split('|'),key=parts[0],kind=parts[1];
    if(!key||!kind)return;
-   const result=await SB.rpc('community_set_post_reaction',{p_post_key:key,p_kind:kind});
+   const button=document.querySelector('[data-wk-social="'+CSS.escape(key)+'"] [data-a="wkReactionPicker"]');
+   const selected=FB.find(option=>button&&button.textContent.includes(option[1]));
+   const nextKind=selected&&selected[0]===kind?'':kind;
+   const result=await SB.rpc('community_set_post_reaction',{p_post_key:key,p_kind:nextKind});
    if(result.error){console.error('WORKLY reaction:',result.error);toast('Réaction impossible : '+(result.error.message||'erreur inconnue'));return}
    await A.feed();
   }catch(e){console.error(e);toast('Impossible d’enregistrer cette réaction pour le moment.')}
@@ -2283,13 +2286,14 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest(fbSel);if(!
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>clearTimeout(fbT)));
 document.addEventListener('contextmenu',e=>{if(e.target.closest(fbSel))e.preventDefault()});
 document.addEventListener('click',e=>{if(!e.target.closest('.wk-fb-bar,'+fbSel)||e.target.closest('.wk-fb-bar button'))fbClose()});
-A.wkReactionPicker=async(key,b)=>{
- if(fbLP){fbLP=false;return}fbClose();if(!b)return;
- if(b.textContent.endsWith('\u200b')||/Réagir/.test(b.textContent))return A.wkSetReaction(key+'|like');
- const r=await SB.rpc('community_set_post_reaction',{p_post_key:key,p_kind:''});
- if(r.error){toast('Réaction impossible : '+r.error.message);return}
- b.textContent=DEF;b.classList.remove('wk-liked');
- const s=b.closest('[data-wk-social]')?.querySelector('[data-wk-summary]');if(s)s.textContent=s.textContent.replace(/(\d+) réaction/,(m,n)=>Math.max(0,n-1)+' réaction')};
+A.wkReactionPicker=(key,b)=>{
+ if(!b)return;
+ fbLP=false;
+ const existing=b.parentElement?.querySelector('.wk-fb-bar');
+ if(existing){existing.remove();return}
+ fbClose();
+ fbOpen(b);
+};
 new MutationObserver(()=>{document.querySelectorAll('#view '+fbSel).forEach(b=>{const t=b.textContent;
  if(t==='😊 Réagir'){b.textContent=DEF;b.classList.remove('wk-liked')}else if(t===DEF)b.classList.remove('wk-liked');else b.classList.add('wk-liked')})}).observe($('#view'),{childList:true,subtree:true,characterData:true});
 }catch(e){console.error('Final UI :',e)}
