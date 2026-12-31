@@ -3326,6 +3326,7 @@ a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
   window.addEventListener('hashchange',routeRecovery);
   setTimeout(routeRecovery,120);
   setTimeout(routeRecovery,900);
+  setTimeout(async()=>{try{if(route()==='reset'){const {data}=await SB.auth.getSession();if(data?.session)go('reset')}}catch(_e){}},1200);
  }catch(e){console.error('Workly final recovery fix',e)}
 })();
 </script>
