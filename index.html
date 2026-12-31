@@ -1806,7 +1806,7 @@ button.lnk{min-height:32px;border:0;box-shadow:none}
   A.sendreset=async function(){
    const input=document.querySelector('#mail');
    const email=(input?.value||'').trim().toLowerCase();
-   if(!/^\\S+@\\S+\\.\\S+$/.test(email)){toast('Veuillez saisir une adresse e-mail valide.');input?.focus();return}
+   if(!/^\S+@\S+\.\S+$/.test(email)){toast('Veuillez saisir une adresse e-mail valide.');input?.focus();return}
    const btn=document.querySelector('[data-a="sendreset"]');
    if(btn){btn.disabled=true;btn.textContent='Envoi sécurisé…'}
    try{
