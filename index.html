@@ -2417,54 +2417,54 @@ function moveCompare(){
 
 /* ================= 3. RÉACTIONS FACEBOOK ================= */
 const RX2=[['like','👍','J’aime','#1877f2'],['love','❤️','J’adore','#f33e58'],['haha','😂','Haha','#d99a00'],['wow','😮','Waouh','#d99a00'],['sad','😢','Triste','#d99a00'],['clap','👏','Bravo','#d99a00']];
-const SEL='[data-a="wkReactionPicker"]';let T=null,CT=null,LP=false,ANCH=null;
+const SEL='[data-a="wkReactionPicker"]';let ANCH=null;
 const closeBars=()=>qa('.wk-rx2').forEach(x=>x.remove());
-const curR=b=>{const t=b.textContent||'';if(t.endsWith('\u200b')||/Réagir/.test(t))return'';const f=RX2.find(x=>t.includes(x[1]));return f?f[0]:''};
+const curR=b=>b?.dataset?.wkRx||'';
 function paintR(b,k){
  const f=RX2.find(x=>x[0]===k);
+ b.dataset.wkRx=k||'';
  if(f){b.textContent=f[1]+' '+f[2];b.style.color=f[3];b.style.fontWeight='800';b.classList.add('wk-liked')}
- else{b.textContent='👍 J’aime\u200b';b.style.color='';b.style.fontWeight='';b.classList.remove('wk-liked')}
+ else{b.textContent='😊 Réagir';b.style.color='';b.style.fontWeight='';b.classList.remove('wk-liked')}
+}
+async function syncR(b){
+ if(!b||b.dataset.wkRxLoaded==='1')return;
+ b.dataset.wkRxLoaded='1';
+ const key=b.dataset.id;
+ const r=await SB.rpc('community_post_reaction_summary',{p_post_key:key});
+ if(r.error){b.dataset.wkRxLoaded='0';console.error('WORKLY reaction summary',r.error);return}
+ const d=r.data?.[0];if(!d)return;
+ paintR(b,d.mine||'');
+ const counts=d.counts||{},total=Object.values(counts).reduce((a,n)=>a+(Number(n)||0),0);
+ const sum=b.closest('[data-wk-social]')?.querySelector('[data-wk-summary]');
+ if(sum)sum.textContent=total+' réaction(s)';
 }
 async function setR(b,k){
- const key=b.dataset.id,prev=curR(b),next=(prev===k)?'':k;
- const r=await SB.rpc('community_set_post_reaction',{p_post_key:key,p_kind:next||null});
- if(r.error){paintR(b,prev);return}
- paintR(b,next);b.dataset.wkRx=next;
- const s=b.closest('[data-wk-social]')?.querySelector('[data-wk-summary]');
- if(s){const d=(next?1:0)-(prev?1:0);s.textContent=s.textContent.replace(/^(\d+) réaction/,(m,n)=>Math.max(0,+n+d)+' réaction')}
+ if(!b)return;
+ const key=b.dataset.id,prev=curR(b);
+ const r=await SB.rpc('community_set_post_reaction',{p_post_key:key,p_kind:k});
+ if(r.error){console.error('WORKLY reaction save',r.error);toast('Réaction impossible : '+(r.error.message||'erreur inconnue'));return}
+ const q=await SB.rpc('community_post_reaction_summary',{p_post_key:key});
+ if(q.error){console.error('WORKLY reaction refresh',q.error);toast('Réaction enregistrée, mais le compteur n’a pas pu être actualisé.');paintR(b,k===prev?'':k);return}
+ const d=q.data?.[0]||{},mine=d.mine||'';
+ paintR(b,mine);
+ const counts=d.counts||{},total=Object.values(counts).reduce((a,n)=>a+(Number(n)||0),0);
+ const sum=b.closest('[data-wk-social]')?.querySelector('[data-wk-summary]');
+ if(sum)sum.textContent=total+' réaction(s)';
 }
 function openBar(b){
  closeBars();ANCH=b;
- b.parentElement.insertAdjacentHTML('beforeend',`<div class="wk-rx2" role="group" aria-label="Réactions" style="left:${b.offsetLeft}px">${RX2.map(x=>`<button type="button" data-k="${x[0]}" aria-label="${x[2]}"><i>${x[2]}</i>${x[1]}</button>`).join('')}</div>`);
+ b.parentElement.insertAdjacentHTML('beforeend',`<div class="wk-rx2" role="group" aria-label="Choisir une réaction">${RX2.map(x=>`<button type="button" data-k="${x[0]}" aria-label="${x[2]}" title="${x[2]}"><i>${x[2]}</i>${x[1]}</button>`).join('')}</div>`);
 }
-const inRx=t=>t&&t.closest&&(t.closest(SEL)||t.closest('.wk-rx2'));
-const coarse=()=>matchMedia('(pointer:coarse)').matches;
-window.addEventListener('mouseover',e=>{
- if(!inRx(e.target))return;e.stopPropagation();clearTimeout(CT);
- const b=e.target.closest(SEL);if(b&&!coarse()){clearTimeout(T);T=setTimeout(()=>openBar(b),380)}
-},true);
-window.addEventListener('mouseout',e=>{
- if(!inRx(e.target))return;e.stopPropagation();clearTimeout(T);
- if(!inRx(e.relatedTarget)){CT=setTimeout(closeBars,450)}
-},true);
-window.addEventListener('pointerdown',e=>{
- const b=e.target.closest&&e.target.closest(SEL);if(!b||e.pointerType==='mouse')return;
- e.stopPropagation();clearTimeout(T);T=setTimeout(()=>{LP=true;openBar(b)},450);
-},true);
-['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,()=>clearTimeout(T),true));
-window.addEventListener('contextmenu',e=>{if(inRx(e.target))e.preventDefault()},true);
 window.addEventListener('click',e=>{
  const opt=e.target.closest&&e.target.closest('.wk-rx2 [data-k]');
- if(opt){e.stopPropagation();e.preventDefault();const b=ANCH;closeBars();if(b)setR(b,opt.dataset.k);return}
+ if(opt){e.preventDefault();e.stopImmediatePropagation();const b=ANCH;closeBars();if(b)setR(b,opt.dataset.k);return}
  const b=e.target.closest&&e.target.closest(SEL);
- if(b){e.stopPropagation();e.preventDefault();if(LP){LP=false;return}closeBars();setR(b,curR(b)||'like');return}
- closeBars();
+ if(b){e.preventDefault();e.stopImmediatePropagation();if(b.parentElement.querySelector('.wk-rx2'))closeBars();else openBar(b);return}
+ if(!e.target.closest('.wk-rx2'))closeBars();
 },true);
 function repaintR(){
- qa('#view '+SEL).forEach(b=>{const k=curR(b);if(b.dataset.wkRx!==k){b.dataset.wkRx=k;if(k)paintR(b,k)}});
-}
-
-/* ================= 4. OBSERVATEUR ================= */
+ qa('#view '+SEL).forEach(b=>{if(!b.dataset.wkRxLoaded)syncR(b)});
+}/* ================= 4. OBSERVATEUR ================= */
 let pend=false;
 function tick(){cleanAds();moveCompare();addFollow();repaintR();paintId();moveRow2();plusBits()}
 function sched(){if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;try{tick()}catch(e){console.error(e)}})}
