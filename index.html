@@ -2380,7 +2380,7 @@ A.feedPost=async function(){
  const r=await SB.from('company_posts').insert({owner:S.uid,body,photos,videos});
  if(r.error){toast('Publication impossible : '+r.error.message);return}
  toast('Publication ajoutée');A.feed()};
-const DEF='👍 J’aime\u200b',LIKE='👍 J’aime';
+const fbSel='[data-a="wkReactionPicker"]',DEF='👍 J’aime\u200b',LIKE='👍 J’aime';
 new MutationObserver(()=>{document.querySelectorAll('#view '+fbSel).forEach(b=>{const t=b.textContent;
  if(t==='😊 Réagir'){b.textContent=DEF;b.classList.remove('wk-liked')}else if(t===DEF)b.classList.remove('wk-liked');else b.classList.add('wk-liked')})}).observe($('#view'),{childList:true,subtree:true,characterData:true});
 }catch(e){console.error('Final UI :',e)}
