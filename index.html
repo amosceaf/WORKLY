@@ -3261,6 +3261,25 @@ a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
  try{
   const q=s=>document.querySelector(s);
   const APP='https://amosceaf.github.io/WORKLY/';
+  if(SB&&SB.auth&&SB.functions){
+   SB.auth.signUp=async function(credentials){
+    const email=String(credentials?.email||'').trim().toLowerCase();
+    const password=String(credentials?.password||'');
+    const metadata=credentials?.options?.data||{};
+    if(!/^\\S+@\\S+\\.\\S+$/.test(email))return{data:{user:null,session:null},error:{message:'Veuillez saisir une adresse e-mail valide.'}};
+    if(password.length<8||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))return{data:{user:null,session:null},error:{message:'Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.'}};
+    try{
+     const {data,error}=await SB.functions.invoke('workly-auth-email',{body:{action:'signup',email,password,metadata}});
+     if(error){
+      let message=error.message||'La création du compte est momentanément indisponible.';
+      try{const body=await error.context.json();if(body?.message)message=body.message}catch(_e){}
+      return{data:{user:null,session:null},error:{message,status:error.context?.status}};
+     }
+     if(!data?.user?.id)return{data:{user:null,session:null},error:{message:'Le compte n’a pas pu être préparé. Réessayez.'}};
+     return{data:{user:data.user,session:null},error:null};
+    }catch(e){console.error('Workly custom signup',e);return{data:{user:null,session:null},error:{message:'Le service d’inscription est momentanément indisponible.'}}}
+   };
+  }
   const oldForgot=vOubli;
   vOubli=function(){
    oldForgot();
