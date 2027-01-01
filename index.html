@@ -3408,5 +3408,58 @@ a[href="#worklyplus"],#wkPlusBtn,[data-id="worklyplus"]{display:none!important}
  }catch(e){console.error('Workly final recovery fix',e)}
 })();
 </script>
+
+<script id="wk-auth-login-and-recovery-hotfix">
+(function(){
+ 'use strict';
+ try{
+  A.login=async function(){
+   const email=(document.querySelector('#mail')?.value||'').trim().toLowerCase();
+   const password=document.querySelector('#pw')?.value||'';
+   const btn=document.querySelector('[data-a="login"]');
+   if(!/^\S+@\S+\.\S+$/.test(email)){toast('Saisis une adresse e-mail valide.');document.querySelector('#mail')?.focus();return}
+   if(!password){toast('Saisis ton mot de passe.');document.querySelector('#pw')?.focus();return}
+   if(btn){btn.disabled=true;btn.textContent='Connexion…'}
+   try{
+    const {data,error}=await SB.auth.signInWithPassword({email,password});
+    if(error){
+     const code=String(error.code||error.name||'');
+     if(code==='invalid_credentials'||/invalid login credentials/i.test(error.message||''))toast('Identifiants non reconnus. Vérifie l’adresse e-mail et le mot de passe, sans espace ajouté à l’adresse. Si nécessaire, utilise « Mot de passe oublié ».');
+     else if(/email not confirmed/i.test(error.message||''))toast('Ton adresse e-mail n’est pas encore confirmée. Ouvre le message de confirmation Workly.');
+     else toast('Connexion impossible pour le moment : '+(error.message||'réessaie dans quelques instants.'));
+     return;
+    }
+    await loadAll();
+    if(!S.user&&data?.user?.id){const pr=await SB.from('profiles').select('*').eq('id',data.user.id).maybeSingle();if(pr.data){S.user=pr.data;S.uid=data.user.id}}
+    const accountRole=String(S.user?.role||data?.user?.user_metadata?.role||'');
+    if(accountRole!=='candidat'&&accountRole!=='entreprise'){toast('Connexion réussie, mais le profil Workly est introuvable. Contacte le support pour restaurer le profil associé à ce compte.');return}
+    toast('Connexion réussie.');
+    go(accountRole==='candidat'?'feed':'tableau');
+   }catch(e){console.error('Workly login hotfix',e);toast('Le service de connexion est momentanément indisponible. Réessaie.')}
+   finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Se connecter'}}
+  };
+  A.sendreset=async function(){
+   const email=(document.querySelector('#mail')?.value||'').trim().toLowerCase();
+   if(!/^\S+@\S+\.\S+$/.test(email)){toast('Saisis une adresse e-mail valide.');document.querySelector('#mail')?.focus();return}
+   const btn=document.querySelector('[data-a="sendreset"]');
+   if(btn){btn.disabled=true;btn.textContent='Envoi du lien…'}
+   try{
+    const {data,error}=await SB.functions.invoke('workly-auth-email',{body:{action:'recovery',email}});
+    if(error){
+     let detail=error.message||'Erreur du service e-mail.';
+     try{const body=await error.context.json();if(body?.message)detail=body.message}catch(_e){}
+     console.error('Workly recovery HTTP error',error.status||'',detail);
+     toast(detail);return;
+    }
+    const info=document.querySelector('#wk-reset-info');
+    if(info)info.textContent=data?.message||'Si cette adresse correspond à un compte Workly, un lien de réinitialisation vient d’être envoyé. Vérifie aussi les courriers indésirables.';
+    toast('Demande de réinitialisation prise en compte. Vérifie ta boîte e-mail et les spams.');
+   }catch(e){console.error('Workly recovery request failed',e);toast('Le service e-mail est momentanément inaccessible. Réessaie dans quelques instants.')}
+   finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='Recevoir le lien de réinitialisation'}}
+  };
+ }catch(e){console.error('Workly auth hotfix install',e)}
+})();
+</script>
+
 </body>
 </html>
